@@ -8,3 +8,246 @@ pike-shooter/
 └── assets/
     ├── img/            # Fondos de mapas, sprites de enemigos, civiles y armas
     └── audio/          # Efectos de sonido (disparos, hits, alertas)
+
+    <!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PIKE SHOOTER - Arcade CS</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{background:#0a0a0a;color:white;font-family:Arial, sans-serif;overflow:hidden;user-select:none}
+  #game{position:relative;width:100vw;height:100dvh;max-width:1000px;max-height:600px;margin:auto;overflow:hidden;cursor:crosshair;border:3px solid #ffcc00}
+  @media(min-width:1000px){#game{margin-top:20px;border-radius:12px}}
+
+  /* FONDOS */
+  .bg{position:absolute;inset:0;background-size:cover;background-position:center;transition:opacity .6s}
+  #bg1{background:linear-gradient(180deg,#d8b26e 0%,#a97e3a 35%,#6b4a1f 70%,#3a2a12 100%)}
+  #bg2{background:linear-gradient(180deg,#b8c9d9 0%,#8a9aa8 30%,#4a5540 60%,#2a3325 100%)}
+  #bg3{background:linear-gradient(180deg,#2b2b2b 0%,#6b3a1a 40%,#c77a2a 65%,#1a1a1a 100%)}
+  .bg-label{position:absolute;top:70px;left:12px;background:rgba(0,0,0,.7);padding:6px 10px;border-radius:6px;font-weight:bold;letter-spacing:1px;z-index:5}
+  .bg-label small{color:#ffcc00}
+
+  /* HUD */
+  #hud{position:absolute;top:0;left:0;right:0;display:flex;justify-content:space-between;padding:10px 14px;background:rgba(0,0,0,.75);z-index:20;font-weight:bold}
+  #timer{color:#ffcc00;font-size:22px}
+  #score{color:#00ff88;font-size:22px}
+  #record{color:#ff6b6b;font-size:14px}
+  #combo{position:absolute;top:52px;right:12px;background:#ffcc00;color:black;padding:4px 8px;border-radius:20px;font-weight:900;display:none;z-index:20}
+
+  /* ZONAS DE SPAWN */
+  .spot{position:absolute;width:170px;height:230px;z-index:10;pointer-events:none}
+  #spotA{left:8%;bottom:18%}
+  #spotB{right:8%;bottom:18%}
+  /* Ventanas decorativas */
+  .spot::before{content:'';position:absolute;inset:0;background:rgba(0,0,0,.55);border:4px solid #1a1a1a;border-radius:8px;box-shadow:inset 0 0 30px black}
+  .spot::after{content:'⬤';position:absolute;top:-22px;left:50%;transform:translateX(-50%);font-size:10px;color:#ffcc00}
+
+  /* ENEMIGO */
+  .enemy{position:absolute;bottom:0;left:50%;transform:translateX(-50%) translateY(110%);width:140px;height:210px;transition:transform .18s ease-out, width .2s, height .2s;pointer-events:auto;cursor:pointer}
+  .enemy.show{transform:translateX(-50%) translateY(0)}
+  .enemy .body{width:100%;height:100%;position:relative}
+  .enemy .head{position:absolute;top:0;left:50%;transform:translateX(-50%);width:62px;height:62px;background:#f0c090;border-radius:50%;border:3px solid #222;overflow:hidden}
+  .enemy .head::after{content:'😡';position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:38px}
+  .enemy .helmet{position:absolute;top:-6px;left:50%;transform:translateX(-50%);width:72px;height:30px;background:#2f3a2f;border-radius:20px 20px 5px 5px;z-index:2}
+  .enemy .vest{position:absolute;top:58px;left:50%;transform:translateX(-50%);width:110px;height:130px;background:#3a4a2a;border-radius:10px;border:3px solid #222;display:flex;align-items:center;justify-content:center;font-size:52px}
+  .enemy .gun{position:absolute;bottom:20px;right:-18px;font-size:40px;transform:rotate(-20deg)}
+  .enemy.civil .vest{background:#4a6b9a}
+  .enemy.civil .head::after{content:'😨'}
+  .enemy.civil .helmet{display:none}
+  .enemy.far{width:85px;height:125px}
+  .enemy.far .vest{font-size:30px}
+  .enemy.far .head{width:40px;height:40px}
+  .enemy.far .head::after{font-size:24px}
+  .enemy.hit{filter:brightness(2) saturate(2);transform:translateX(-50%) translateY(20%) scale(.9) !important}
+  .dmg{position:absolute;top:-10px;left:50%;transform:translateX(-50%);font-weight:900;font-size:26px;color:#ffcc00;text-shadow:2px 2px 0 black;z-index:30;pointer-events:none;animation:floatUp .7s forwards}
+  @keyframes floatUp{to{transform:translateX(-50%) translateY(-40px);opacity:0}}
+
+  #hitmarker{position:absolute;width:40px;height:40px;border:3px solid #ffcc00;border-radius:50%;pointer-events:none;display:none;z-index:40;transform:translate(-50%,-50%)}
+  #hitmarker::after{content:'';position:absolute;left:50%;top:50%;width:3px;height:100%;background:#ffcc00;transform:translate(-50%,-50%) rotate(45deg)}
+  #hitmarker::before{content:'';position:absolute;left:50%;top:50%;width:3px;height:100%;background:#ffcc00;transform:translate(-50%,-50%) rotate(-45deg)}
+
+  /* PANTALLAS */
+  .screen{position:absolute;inset:0;background:rgba(0,0,0,.88);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;z-index:50;padding:20px}
+  .screen h1{font-size:48px;color:#ffcc00;text-shadow:3px 3px 0 #c00;line-height:1}
+  .screen h1 span{color:white;font-size:20px;display:block;letter-spacing:4px;margin-top:6px}
+  .screen p{margin:12px 0;color:#ccc;line-height:1.5}
+  button{background:#ffcc00;color:black;border:none;padding:16px 32px;font-size:20px;font-weight:900;border-radius:10px;cursor:pointer;margin-top:10px;box-shadow:0 5px 0 #a67c00}
+  button:active{transform:translateY(3px);box-shadow:none}
+  .stats{display:flex;gap:16px;margin:14px 0}
+  .stats div{background:#222;padding:10px 16px;border-radius:10px}
+  .stats b{font-size:24px;display:block}
+  #bestBadge{background:#00ff88;color:black;padding:6px 12px;border-radius:20px;font-weight:900;display:none}
+  #crosshair{position:fixed;width:28px;height:28px;border:2px solid #ffcc00;border-radius:50%;pointer-events:none;z-index:100;display:none;transform:translate(-50%,-50%)}
+</style>
+</head>
+<body>
+<div id="game">
+  <div id="bg1" class="bg"></div>
+  <div id="bg2" class="bg" style="opacity:0"></div>
+  <div id="bg3" class="bg" style="opacity:0"></div>
+  <div class="bg-label" id="mapLabel">MAPA: <small>DE_DUST • DISTANCIA: CERCA</small></div>
+
+  <div id="hud">
+    <div>⏱ <span id="timer">60</span>s</div>
+    <div>🎯 SCORE: <span id="score">0</span></div>
+    <div>🏆 RÉCORD: <span id="record">0</span></div>
+  </div>
+  <div id="combo">COMBO x2 🔥</div>
+
+  <div class="spot" id="spotA"><div class="enemy" id="enemyA"><div class="body"><div class="helmet"></div><div class="head"></div><div class="vest">🔫</div><div class="gun">🔫</div></div></div></div>
+  <div class="spot" id="spotB"><div class="enemy" id="enemyB"><div class="body"><div class="helmet"></div><div class="head"></div><div class="vest">🔫</div><div class="gun">🔫</div></div></div></div>
+
+  <div id="hitmarker"></div>
+
+  <div class="screen" id="startScreen">
+    <h1>PIKE SHOOTER<span>ARCADE • TIPO CS2</span></h1>
+    <p>Los enemigos pikean de 2 lugares.<br>
+    <b style="color:#00ff88">🟢 Enemigo = +100 a +300 pts</b><br>
+    <b style="color:#ff6b6b">🔵 Civil = -150 pts ¡NO LE PEGUES!</b><br>
+    Mientras más rápido, más puntos. Lejos = más puntos.</p>
+    <div class="stats">
+      <div><b id="bestStart">0</b><span>RÉCORD</span></div>
+      <div><b>60s</b><span>TIEMPO</span></div>
+      <div><b>3</b><span>MAPAS</span></div>
+    </div>
+    <button onclick="startGame()">▶ JUGAR</button>
+    <p style="font-size:13px">Tip: En PC usá el mouse, en celu tocá rápido.</p>
+  </div>
+
+  <div class="screen" id="endScreen" style="display:none">
+    <h1 style="font-size:38px">¡TIEMPO!</h1>
+    <div id="bestBadge">🏆 ¡NUEVO RÉCORD!</div>
+    <div class="stats">
+      <div><b id="finalScore">0</b><span>PUNTOS</span></div>
+      <div><b id="finalHits">0</b><span>ACIERTOS</span></div>
+      <div><b id="finalAcc">0%</b><span>PUNTERÍA</span></div>
+    </div>
+    <p id="rankText"></p>
+    <button onclick="startGame()">🔄 JUGAR DE NUEVO</button>
+  </div>
+</div>
+<div id="crosshair"></div>
+
+<script>
+let score=0, hits=0, shots=0, timeLeft=60, timerInt=null, spawnTimeout=null, combo=0, comboTimer=null;
+let record = parseInt(localStorage.getItem('pike_record')||0);
+let currentMap=0;
+const maps=[
+  {name:'DE_DUST • DESIERTO', bgs:['bg1','bg2','bg3']},
+  {name:'DE_MIRAGE • CIUDAD', bgs:['bg2','bg3','bg1']},
+  {name:'DE_INFERNO • PUEBLO', bgs:['bg3','bg1','bg2']}
+];
+const $ = id=>document.getElementById(id);
+$('record').textContent=record; $('bestStart').textContent=record;
+
+function setMap(i){
+  currentMap=i;
+  document.querySelectorAll('.bg').forEach(b=>b.style.opacity=0);
+  // rotamos el orden visual para que parezca otro mapa
+  $(maps[i].bgs[0]).style.opacity=1;
+  // color base del label
+  $('mapLabel').innerHTML=`MAPA: <small>${maps[i].name}</small>`;
+}
+function startGame(){
+  score=0; hits=0; shots=0; timeLeft=60; combo=0;
+  $('score').textContent=0; $('timer').textContent=60;
+  $('startScreen').style.display='none'; $('endScreen').style.display='none';
+  $('combo').style.display='none';
+  setMap(0);
+  clearInterval(timerInt); clearTimeout(spawnTimeout);
+  timerInt=setInterval(()=>{
+    timeLeft--; $('timer').textContent=timeLeft;
+    if(timeLeft%20===0 && timeLeft>0){ setMap((currentMap+1)%3); }
+    if(timeLeft<=10) $('timer').style.color='red';
+    else $('timer').style.color='#ffcc00';
+    if(timeLeft<=0) endGame();
+  },1000);
+  spawnLoop();
+}
+function endGame(){
+  clearInterval(timerInt); clearTimeout(spawnTimeout);
+  document.querySelectorAll('.enemy').forEach(e=>e.classList.remove('show'));
+  let acc = shots? Math.round(hits/shots*100):0;
+  $('finalScore').textContent=score; $('finalHits').textContent=hits; $('finalAcc').textContent=acc+'%';
+  let isRecord = score>record;
+  if(isRecord){ record=score; localStorage.setItem('pike_record',record); $('record').textContent=record; $('bestBadge').style.display='block'; } else $('bestBadge').style.display='none';
+  $('rankText').textContent = acc>70 ? '🔥 ¡Sos GLOBAL ELITE! Puntería de pro' : acc>40 ? '💪 Buen pikeo, rango AK' : '🐣 Rango Silver, a practicar aim';
+  $('endScreen').style.display='flex';
+}
+function spawnLoop(){
+  // elige lado A o B
+  let side = Math.random()<0.5 ? 'A':'B';
+  let enemy = $('enemy'+side);
+  let isCivil = Math.random()<0.18; // 18% civil
+  let isFar = Math.random()<0.45; // 45% lejos
+  let showTime = isFar ? 750+Math.random()*400 : 1100+Math.random()*500; // lejos dura menos
+  let pointsBase = isFar ? 250 : 120;
+  enemy.classList.toggle('civil', isCivil);
+  enemy.classList.toggle('far', isFar);
+  enemy.dataset.points = pointsBase;
+  enemy.dataset.civil = isCivil?'1':'0';
+  enemy.dataset.born = Date.now();
+  enemy.classList.remove('hit');
+  enemy.classList.add('show');
+  // etiqueta distancia
+  let distTxt = isFar ? 'LEJOS • +250 PTS' : 'CERCA • +120 PTS';
+  $('mapLabel').innerHTML=`MAPA: <small>${maps[currentMap].name} • DISTANCIA: ${distTxt}</small>`;
+  spawnTimeout=setTimeout(()=>{
+    enemy.classList.remove('show');
+    // combo se resetea si no pegás
+    if(Math.random()<0.3) combo=0, $('combo').style.display='none';
+    // siguiente spawn, cada vez más rápido
+    let delay = Math.max(280, 900 - (60-timeLeft)*8);
+    spawnTimeout=setTimeout(spawnLoop, delay + Math.random()*500);
+  }, showTime);
+}
+
+// disparo
+document.getElementById('game').addEventListener('pointerdown', e=>{
+  if($('startScreen').style.display!=='none' || $('endScreen').style.display==='flex') return;
+  shots++;
+  let hm=$('hitmarker'); hm.style.display='block'; hm.style.left=e.clientX+'px'; hm.style.top=e.clientY+'px';
+  setTimeout(()=>hm.style.display='none',120);
+  // sonido simple
+  try{ let a=new AudioContext(); let o=a.createOscillator(); o.frequency.value=900; o.type='square'; let g=a.createGain(); g.gain.value=0.08; o.connect(g); g.connect(a.destination); o.start(); o.stop(a.currentTime+0.07);}catch(_){}
+});
+
+['A','B'].forEach(side=>{
+  $('enemy'+side).addEventListener('pointerdown', e=>{
+    e.stopPropagation();
+    let el=e.currentTarget;
+    if(!el.classList.contains('show')) return;
+    hits++;
+    let born=parseInt(el.dataset.born);
+    let reaction=Date.now()-born;
+    let isCivil=el.dataset.civil==='1';
+    let base=parseInt(el.dataset.points);
+    let speedBonus = reaction<400 ? 100 : reaction<700 ? 50 : 0;
+    let pts = 0;
+    if(isCivil){ pts=-150; combo=0; $('combo').style.display='none'; }
+    else {
+      combo++; pts=base+speedBonus;
+      if(combo>=3){ pts*=2; $('combo').style.display='block'; $('combo').textContent=`COMBO x2 🔥 ${combo} seguidos`; }
+      else $('combo').style.display='none';
+    }
+    score=Math.max(0, score+pts);
+    $('score').textContent=score;
+    // efecto flotante
+    let dmg=document.createElement('div'); dmg.className='dmg'; dmg.textContent=(pts>0?'+':'')+pts; dmg.style.color=pts>0?'#ffcc00':'#ff6b6b';
+    el.appendChild(dmg); setTimeout(()=>dmg.remove(),700);
+    el.classList.add('hit'); el.classList.remove('show');
+    clearTimeout(spawnTimeout);
+    spawnTimeout=setTimeout(spawnLoop, 250+Math.random()*400);
+  });
+});
+
+// mira custom en PC
+document.addEventListener('mousemove', e=>{
+  let c=$('crosshair'); c.style.display='block'; c.style.left=e.clientX+'px'; c.style.top=e.clientY+'px';
+});
+setMap(0);
+</script>
+</body>
+</html>
