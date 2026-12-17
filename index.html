@@ -17,16 +17,26 @@ pike-shooter/
   <title>PIKE SHOOTER - Arcade CS</title>
   <style>
     *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-    body{background:#0a0a0a;color:white;font-family:Arial, sans-serif;overflow:hidden;user-select:none}
-    #game{position:relative;width:100vw;height:100dvh;max-width:1000px;max-height:600px;margin:auto;overflow:hidden;cursor:crosshair;border:3px solid #ffcc00}
-    @media(min-width:1000px){#game{margin-top:20px;border-radius:12px}}
+    body{background:#0a0a0a;color:white;font-family:Arial, sans-serif;overflow:hidden;user-select:none;display:flex;align-items:center;justify-content:center;min-height:100dvh}
+
+    /* Encuadre 16:9 para pruebas en navegador */
+    #game{
+      position:relative;
+      width:min(100vw, calc(100dvh * 16 / 9), 1000px);
+      aspect-ratio:16 / 9;
+      overflow:hidden;
+      cursor:crosshair;
+      border:3px solid #ffcc00;
+      background:#111;
+    }
+    @media(min-width:1000px){#game{border-radius:12px}}
 
     /* CAPAS DE ESCENARIO */
-    .bg{position:absolute;inset:0;background-size:cover;background-position:center;transition:opacity .3s;pointer-events:none}
+    .bg{position:absolute;inset:0;background-size:cover;background-position:center;transition:opacity .25s;pointer-events:none}
     #bgBase{z-index:1;opacity:1}
-    #bgMask{z-index:3;opacity:1}
+    #bgMask{z-index:2;opacity:1}
 
-    .bg-label{position:absolute;top:56px;left:12px;background:rgba(0,0,0,.72);padding:6px 10px;border-radius:6px;font-weight:bold;letter-spacing:1px;z-index:25}
+    .bg-label{position:absolute;top:54px;left:12px;background:rgba(0,0,0,.72);padding:6px 10px;border-radius:6px;font-weight:bold;letter-spacing:1px;z-index:25}
     .bg-label small{color:#ffcc00}
 
     /* HUD */
@@ -44,80 +54,41 @@ pike-shooter/
       font-weight:bold;
       border-radius:6px;
       cursor:pointer;
-      margin-top:0;
-      box-shadow:none;
     }
     #exitBtn:hover{border-color:#ffcc00;color:#ffcc00}
     #exitBtn:active{transform:translateY(1px)}
 
     #combo{position:absolute;top:52px;right:12px;background:#ffcc00;color:black;padding:4px 8px;border-radius:20px;font-weight:900;display:none;z-index:30}
 
-    /* ZONAS DE PIKEO */
+    /* ZONAS DE PIKEO (hitboxes sobre las posiciones de las capturas) */
     .spot{
       position:absolute;
-      width:160px;
-      height:220px;
-      z-index:2;
+      width:140px;
+      height:190px;
+      z-index:10;
       pointer-events:none;
-      --peek-scale:1;
-      --peek-from-x:0px;
-      --peek-to-x:0px;
-      --peek-offset-y:0px;
     }
-
-    /* ENEMIGO CT: OCULTO EN 0.01 Y ESCALADO AL ASOMAR */
     .enemy{
-      position:absolute;
-      bottom:0;
-      left:50%;
-      width:130px;
-      height:195px;
-      transform:translate(calc(-50% + var(--peek-from-x)), var(--peek-offset-y)) scale(0.01);
-      transform-origin:bottom center;
+      position:relative;
+      width:100%;
+      height:100%;
       opacity:0;
-      transition:transform .16s ease-out, opacity .1s ease-out;
+      transform:scale(0.01);
+      transform-origin:bottom center;
+      transition:transform .14s ease-out, opacity .1s ease-out;
       pointer-events:auto;
       cursor:pointer;
-      z-index:2
     }
     .enemy.show{
       opacity:1;
-      transform:translate(calc(-50% + var(--peek-to-x)), var(--peek-offset-y)) scale(var(--peek-scale));
+      transform:scale(1);
     }
     .enemy.hit{
-      opacity:0.85;
-      filter:brightness(2) saturate(2);
-      transform:translate(calc(-50% + var(--peek-to-x)), calc(var(--peek-offset-y) + 10px)) scale(calc(var(--peek-scale) * 0.85)) !important;
+      opacity:0.9;
+      transform:scale(0.9) !important;
     }
 
-    .sprite-wrap{width:100%;height:100%;position:relative;display:flex;align-items:flex-end;justify-content:center}
-    .sprite-img{
-      width:100%;
-      height:100%;
-      object-fit:contain;
-      object-position:bottom center;
-      user-select:none;
-      -webkit-user-drag:none;
-      pointer-events:none;
-    }
-
-    .fallback-badge{
-      display:none;
-      position:absolute;
-      top:-20px;
-      left:50%;
-      transform:translateX(-50%);
-      background:rgba(0,0,0,.85);
-      color:#ffcc00;
-      font-size:11px;
-      padding:2px 6px;
-      border-radius:4px;
-      white-space:nowrap;
-    }
-    .enemy.no-img .fallback-badge{display:block}
-    .enemy.no-img .sprite-wrap{background:rgba(200,40,40,.75);border:2px solid #fff;border-radius:10px}
-
-    .dmg{position:absolute;top:-12px;left:50%;transform:translateX(-50%);font-weight:900;font-size:26px;color:#ffcc00;text-shadow:2px 2px 0 black;z-index:35;pointer-events:none;animation:floatUp .7s forwards}
+    .dmg{position:absolute;top:-10px;left:50%;transform:translateX(-50%);font-weight:900;font-size:26px;color:#ffcc00;text-shadow:2px 2px 0 black;z-index:35;pointer-events:none;animation:floatUp .7s forwards}
     @keyframes floatUp{to{transform:translate(-50%,-40px);opacity:0}}
 
     #hitmarker{position:absolute;width:40px;height:40px;border:3px solid #ffcc00;border-radius:50%;pointer-events:none;display:none;z-index:40;transform:translate(-50%,-50%)}
@@ -127,24 +98,22 @@ pike-shooter/
 
     /* PANTALLAS */
     .screen{position:absolute;inset:0;background:rgba(0,0,0,.88);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;z-index:50;padding:20px}
-    .screen h1{font-size:48px;color:#ffcc00;text-shadow:3px 3px 0 #c00;line-height:1}
-    .screen h1 span{color:white;font-size:20px;display:block;letter-spacing:4px;margin-top:6px}
-    .screen p{margin:10px 0;color:#ccc;line-height:1.5}
+    .screen h1{font-size:44px;color:#ffcc00;text-shadow:3px 3px 0 #c00;line-height:1}
+    .screen h1 span{color:white;font-size:18px;display:block;letter-spacing:4px;margin-top:6px}
+    .screen p{margin:8px 0;color:#ccc;line-height:1.45;font-size:15px}
 
-    .time-selector{margin:10px 0;display:flex;flex-direction:column;align-items:center;gap:8px}
-    .time-selector-label{font-size:13px;letter-spacing:1px;color:#ffcc00;font-weight:bold}
+    .time-selector{margin:8px 0;display:flex;flex-direction:column;align-items:center;gap:6px}
+    .time-selector-label{font-size:12px;letter-spacing:1px;color:#ffcc00;font-weight:bold}
     .time-options{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
     .time-btn{
       background:#222;
       color:#eee;
       border:2px solid #555;
-      padding:8px 16px;
-      font-size:15px;
+      padding:7px 14px;
+      font-size:14px;
       font-weight:bold;
       border-radius:8px;
       cursor:pointer;
-      margin-top:0;
-      box-shadow:none;
     }
     .time-btn.active{
       background:#ffcc00;
@@ -152,12 +121,12 @@ pike-shooter/
       border-color:#ffcc00;
     }
 
-    button.play-btn{background:#ffcc00;color:black;border:none;padding:16px 32px;font-size:20px;font-weight:900;border-radius:10px;cursor:pointer;margin-top:10px;box-shadow:0 5px 0 #a67c00}
+    button.play-btn{background:#ffcc00;color:black;border:none;padding:13px 28px;font-size:18px;font-weight:900;border-radius:10px;cursor:pointer;margin-top:8px;box-shadow:0 5px 0 #a67c00}
     button.play-btn:active{transform:translateY(3px);box-shadow:none}
 
-    .stats{display:flex;gap:16px;margin:14px 0}
-    .stats div{background:#222;padding:10px 16px;border-radius:10px}
-    .stats b{font-size:24px;display:block}
+    .stats{display:flex;gap:14px;margin:10px 0}
+    .stats div{background:#222;padding:8px 14px;border-radius:10px}
+    .stats b{font-size:22px;display:block}
     #bestBadge{background:#00ff88;color:black;padding:6px 12px;border-radius:20px;font-weight:900;display:none}
     #crosshair{position:fixed;width:28px;height:28px;border:2px solid #ffcc00;border-radius:50%;pointer-events:none;z-index:100;display:none;transform:translate(-50%,-50%)}
   </style>
@@ -180,22 +149,13 @@ pike-shooter/
 
     <div id="combo">COMBO x2 🔥</div>
 
+    <!-- Spot A (izquierda / cerca) y Spot B (derecha / lejos) -->
     <div class="spot" id="spotA">
-      <div class="enemy" id="enemyA">
-        <span class="fallback-badge">CT</span>
-        <div class="sprite-wrap">
-          <img class="sprite-img" id="imgA" alt="Enemigo CT A">
-        </div>
-      </div>
+      <div class="enemy" id="enemyA" title="Objetivo A"></div>
     </div>
 
     <div class="spot" id="spotB">
-      <div class="enemy" id="enemyB">
-        <span class="fallback-badge">CT</span>
-        <div class="sprite-wrap">
-          <img class="sprite-img" id="imgB" alt="Enemigo CT B">
-        </div>
-      </div>
+      <div class="enemy" id="enemyB" title="Objetivo B"></div>
     </div>
 
     <div id="hitmarker"></div>
@@ -203,7 +163,7 @@ pike-shooter/
     <div class="screen" id="startScreen">
       <h1>PIKE SHOOTER<span>ARCADE • TIPO CS2</span></h1>
       <p>
-        Los enemigos CT asoman cerca o lejos desde sus coberturas.<br>
+        Los enemigos CT asoman en las coberturas de Dust 1.<br>
         <b style="color:#00ff88">🟢 Cerca = +120 pts • Lejos = +250 pts (más bonus por rapidez)</b><br>
         Elegí la duración antes de empezar:
       </p>
@@ -248,27 +208,20 @@ pike-shooter/
     let score = 0, hits = 0, shots = 0, timeLeft = 60, timerInt = null, spawnTimeout = null, combo = 0;
     let record = parseInt(localStorage.getItem('pike_record') || 0);
 
-    // Solo enemigo CT por ahora (futuro gancho para aliados sin civiles activos)
-    const sprites = {
-      enemy: 'assets/img/ct_1 v2.png'
-    };
-
-    const mapConfig = {
+    // Imágenes ubicadas en assets/img/dust_1/v1/
+    const sceneAssets = {
       name: 'DE_DUST',
-      bgBase: 'assets/img/dust_1.jpg',
-      masks: {
-        near: 'assets/img/dust1_covertura1.png',
-        far:  'assets/img/dust1_covertura2.png'
-      },
-      // Posiciones y escalas separadas para CERCA y LEJOS evitando zonas flotantes
+      clean: 'assets/img/dust_1/v1/dust_1_limpio.png',
+      ct1:   'assets/img/dust_1/v1/dust_1_ct_1.png',
+      ct2:   'assets/img/dust_1/v1/dust_1_ct_2.png',
       spots: {
         A: {
-          near: { left: '14%', bottom: '20%', scale: 0.72, fromX: '-16px', toX: '10px', offsetY: '0px',  showTime: 1050, points: 120 },
-          far:  { left: '66%', bottom: '42%', scale: 0.28, fromX: '-6px',  toX: '8px',  offsetY: '0px',  showTime: 760,  points: 250 }
+          near: { left: '16%', bottom: '14%', width: '160px', height: '210px', showTime: 1050, points: 120, image: 'assets/img/dust_1/v1/dust_1_ct_2.png' },
+          far:  { left: '24%', bottom: '34%', width: '90px',  height: '120px', showTime: 760,  points: 250, image: 'assets/img/dust_1/v1/dust_1_ct_1.png' }
         },
         B: {
-          near: { right: '22%', bottom: '22%', scale: 0.68, fromX: '16px',  toX: '-10px', offsetY: '0px', showTime: 1000, points: 120 },
-          far:  { left: '34%',  bottom: '44%', scale: 0.26, fromX: '6px',   toX: '-8px',  offsetY: '0px', showTime: 740,  points: 250 }
+          near: { right: '14%', bottom: '12%', width: '165px', height: '215px', showTime: 1000, points: 120, image: 'assets/img/dust_1/v1/dust_1_ct_2.png' },
+          far:  { right: '22%', bottom: '36%', width: '95px',  height: '125px', showTime: 740,  points: 250, image: 'assets/img/dust_1/v1/dust_1_ct_1.png' }
         }
       }
     };
@@ -286,30 +239,26 @@ pike-shooter/
       });
     }
 
-    function bindImageFallback(imgEl, enemyEl) {
-      imgEl.onload = () => enemyEl.classList.remove('no-img');
-      imgEl.onerror = () => enemyEl.classList.add('no-img');
-    }
-    bindImageFallback($('imgA'), $('enemyA'));
-    bindImageFallback($('imgB'), $('enemyB'));
-
-    function applyDistanceLayout(spotEl, cfg) {
+    function applySpotBox(spotEl, cfg) {
       spotEl.style.left = cfg.left || 'auto';
       spotEl.style.right = cfg.right || 'auto';
-      spotEl.style.bottom = cfg.bottom || '20%';
+      spotEl.style.bottom = cfg.bottom || '15%';
       spotEl.style.top = cfg.top || 'auto';
-      spotEl.style.setProperty('--peek-scale', cfg.scale);
-      spotEl.style.setProperty('--peek-from-x', cfg.fromX);
-      spotEl.style.setProperty('--peek-to-x', cfg.toX);
-      spotEl.style.setProperty('--peek-offset-y', cfg.offsetY);
+      spotEl.style.width = cfg.width || '140px';
+      spotEl.style.height = cfg.height || '190px';
+    }
+
+    function setCleanCover() {
+      $('bgBase').style.backgroundImage = `url('${sceneAssets.clean}')`;
+      $('bgMask').style.backgroundImage = `url('${sceneAssets.clean}')`;
+      $('bgMask').style.opacity = 1;
     }
 
     function initScene() {
-      $('bgBase').style.backgroundImage = mapConfig.bgBase ? `url('${mapConfig.bgBase}')` : 'none';
-      $('bgMask').style.backgroundImage = mapConfig.masks.near ? `url('${mapConfig.masks.near}')` : 'none';
-      applyDistanceLayout($('spotA'), mapConfig.spots.A.near);
-      applyDistanceLayout($('spotB'), mapConfig.spots.B.near);
-      $('mapLabel').innerHTML = `MAPA: <small>${mapConfig.name} • LISTO (${selectedDuration}s)</small>`;
+      setCleanCover();
+      applySpotBox($('spotA'), sceneAssets.spots.A.near);
+      applySpotBox($('spotB'), sceneAssets.spots.B.near);
+      $('mapLabel').innerHTML = `MAPA: <small>${sceneAssets.name} • LISTO (${selectedDuration}s)</small>`;
     }
 
     function startGame() {
@@ -344,18 +293,20 @@ pike-shooter/
       clearInterval(timerInt);
       clearTimeout(spawnTimeout);
       document.querySelectorAll('.enemy').forEach(e => e.classList.remove('show', 'hit'));
+      setCleanCover();
       $('combo').style.display = 'none';
       $('endScreen').style.display = 'none';
       $('startScreen').style.display = 'flex';
       $('timer').textContent = selectedDuration;
       $('timer').style.color = '#ffcc00';
-      $('mapLabel').innerHTML = `MAPA: <small>${mapConfig.name} • MENÚ (${selectedDuration}s)</small>`;
+      $('mapLabel').innerHTML = `MAPA: <small>${sceneAssets.name} • MENÚ (${selectedDuration}s)</small>`;
     }
 
     function endGame() {
       clearInterval(timerInt);
       clearTimeout(spawnTimeout);
       document.querySelectorAll('.enemy').forEach(e => e.classList.remove('show', 'hit'));
+      setCleanCover();
 
       const acc = shots ? Math.round(hits / shots * 100) : 0;
       $('finalScore').textContent = score;
@@ -386,25 +337,15 @@ pike-shooter/
       const otherSide = side === 'A' ? 'B' : 'A';
       const spotEl = $('spot' + side);
       const enemy = $('enemy' + side);
-      const imgEl = $('img' + side);
 
-      // Oculta el otro lado por si estaba activo
       $('enemy' + otherSide).classList.remove('show');
 
       const isFar = Math.random() < 0.45;
       const distKey = isFar ? 'far' : 'near';
-      const cfg = mapConfig.spots[side][distKey];
-      const maskUrl = mapConfig.masks[distKey];
+      const cfg = sceneAssets.spots[side][distKey];
 
-      if (maskUrl) {
-        $('bgMask').style.backgroundImage = `url('${maskUrl}')`;
-      }
-
-      applyDistanceLayout(spotEl, cfg);
-
-      if (imgEl.getAttribute('src') !== sprites.enemy) {
-        imgEl.src = sprites.enemy;
-      }
+      applySpotBox(spotEl, cfg);
+      $('bgMask').style.backgroundImage = `url('${cfg.image}')`;
 
       const showTime = cfg.showTime + (Math.random() * 200 - 80);
       enemy.dataset.points = cfg.points;
@@ -418,10 +359,11 @@ pike-shooter/
       });
 
       const distTxt = isFar ? `LEJOS • +${cfg.points} PTS` : `CERCA • +${cfg.points} PTS`;
-      $('mapLabel').innerHTML = `MAPA: <small>${mapConfig.name} • ${distTxt}</small>`;
+      $('mapLabel').innerHTML = `MAPA: <small>${sceneAssets.name} • ${distTxt}</small>`;
 
       spawnTimeout = setTimeout(() => {
         enemy.classList.remove('show');
+        setCleanCover();
         if (Math.random() < 0.3) {
           combo = 0;
           $('combo').style.display = 'none';
@@ -490,6 +432,7 @@ pike-shooter/
 
         el.classList.add('hit');
         el.classList.remove('show');
+        setCleanCover();
         clearTimeout(spawnTimeout);
         spawnTimeout = setTimeout(spawnLoop, 240 + Math.random() * 380);
       });
