@@ -22,7 +22,7 @@ pike-shooter/
     @media(min-width:1000px){#game{margin-top:20px;border-radius:12px}}
 
     /* CAPAS DE ESCENARIO */
-    .bg{position:absolute;inset:0;background-size:cover;background-position:center;transition:opacity .4s;pointer-events:none}
+    .bg{position:absolute;inset:0;background-size:cover;background-position:center;transition:opacity .35s;pointer-events:none}
     #bgBase{z-index:1;opacity:1}
     #bgMask{z-index:3;opacity:1}
 
@@ -39,40 +39,39 @@ pike-shooter/
     /* ZONAS DE PIKEO */
     .spot{
       position:absolute;
-      width:180px;
-      height:240px;
+      width:160px;
+      height:220px;
       z-index:2;
       pointer-events:none;
       --peek-scale:1;
-      --peek-offset-x:0px;
+      --peek-from-x:0px;
+      --peek-to-x:0px;
       --peek-offset-y:0px;
     }
-    #spotA{left:14%;bottom:28%}
-    #spotB{right:22%;bottom:32%}
 
-    /* PERSONAJE (OCULTO EN ~1% Y ESCALADO AL ASOMAR) */
+    /* PERSONAJE: OCULTO EN ESCALA 0.01 Y ESCALADO AL ASOMAR */
     .enemy{
       position:absolute;
       bottom:0;
       left:50%;
-      width:140px;
-      height:210px;
-      transform:translate(calc(-50% + var(--peek-offset-x)), var(--peek-offset-y)) scale(0.01);
+      width:130px;
+      height:195px;
+      transform:translate(calc(-50% + var(--peek-from-x)), var(--peek-offset-y)) scale(0.01);
       transform-origin:bottom center;
       opacity:0;
-      transition:transform .16s ease-out, opacity .12s ease-out;
+      transition:transform .16s ease-out, opacity .1s ease-out;
       pointer-events:auto;
       cursor:pointer;
       z-index:2
     }
     .enemy.show{
       opacity:1;
-      transform:translate(calc(-50% + var(--peek-offset-x)), var(--peek-offset-y)) scale(var(--peek-scale));
+      transform:translate(calc(-50% + var(--peek-to-x)), var(--peek-offset-y)) scale(var(--peek-scale));
     }
     .enemy.hit{
       opacity:0.85;
       filter:brightness(2) saturate(2);
-      transform:translate(calc(-50% + var(--peek-offset-x)), calc(var(--peek-offset-y) + 12px)) scale(calc(var(--peek-scale) * 0.85)) !important;
+      transform:translate(calc(-50% + var(--peek-to-x)), calc(var(--peek-offset-y) + 10px)) scale(calc(var(--peek-scale) * 0.85)) !important;
     }
 
     .sprite-wrap{width:100%;height:100%;position:relative;display:flex;align-items:flex-end;justify-content:center}
@@ -85,18 +84,18 @@ pike-shooter/
       -webkit-user-drag:none;
       pointer-events:none;
     }
+    /* Diferenciación visual de civil sin depender de ct_1.png (con fondo blanco) */
     .enemy.civil .sprite-img{
-      filter:hue-rotate(175deg) saturate(1.35);
+      filter:hue-rotate(185deg) saturate(1.4) brightness(1.08);
     }
 
-    /* Respaldo visual si algún PNG tarda en cargar */
     .fallback-badge{
       display:none;
       position:absolute;
       top:-20px;
       left:50%;
       transform:translateX(-50%);
-      background:rgba(0,0,0,.8);
+      background:rgba(0,0,0,.85);
       color:#ffcc00;
       font-size:11px;
       padding:2px 6px;
@@ -107,7 +106,7 @@ pike-shooter/
     .enemy.no-img .sprite-wrap{background:rgba(200,40,40,.75);border:2px solid #fff;border-radius:10px}
     .enemy.civil.no-img .sprite-wrap{background:rgba(40,120,220,.8)}
 
-    .dmg{position:absolute;top:-14px;left:50%;transform:translateX(-50%);font-weight:900;font-size:26px;color:#ffcc00;text-shadow:2px 2px 0 black;z-index:35;pointer-events:none;animation:floatUp .7s forwards}
+    .dmg{position:absolute;top:-12px;left:50%;transform:translateX(-50%);font-weight:900;font-size:26px;color:#ffcc00;text-shadow:2px 2px 0 black;z-index:35;pointer-events:none;animation:floatUp .7s forwards}
     @keyframes floatUp{to{transform:translate(-50%,-40px);opacity:0}}
 
     #hitmarker{position:absolute;width:40px;height:40px;border:3px solid #ffcc00;border-radius:50%;pointer-events:none;display:none;z-index:40;transform:translate(-50%,-50%)}
@@ -146,7 +145,7 @@ pike-shooter/
 
     <div class="spot" id="spotA">
       <div class="enemy" id="enemyA">
-        <span class="fallback-badge">CT</span>
+        <span class="fallback-badge">OBJETIVO</span>
         <div class="sprite-wrap">
           <img class="sprite-img" id="imgA" alt="Objetivo A">
         </div>
@@ -155,7 +154,7 @@ pike-shooter/
 
     <div class="spot" id="spotB">
       <div class="enemy" id="enemyB">
-        <span class="fallback-badge">CT</span>
+        <span class="fallback-badge">OBJETIVO</span>
         <div class="sprite-wrap">
           <img class="sprite-img" id="imgB" alt="Objetivo B">
         </div>
@@ -167,8 +166,8 @@ pike-shooter/
     <div class="screen" id="startScreen">
       <h1>PIKE SHOOTER<span>ARCADE • TIPO CS2</span></h1>
       <p>
-        Los enemigos asoman desde sus puntos de pikeo.<br>
-        <b style="color:#00ff88">🟢 Enemigo = +120 a +250 pts (más bonus por rapidez)</b><br>
+        Los objetivos asoman desde puntos de cobertura.<br>
+        <b style="color:#00ff88">🟢 Enemigo = +120 a +260 pts (bonus por rapidez)</b><br>
         <b style="color:#ff6b6b">🔵 Civil = -150 pts ¡NO LE PEGUES!</b><br>
         Lejos = más chico y más puntos.
       </p>
@@ -201,12 +200,13 @@ pike-shooter/
     let record = parseInt(localStorage.getItem('pike_record') || 0);
     let currentMap = 0;
 
-    // Configuración editable de escenarios, distancias y sprites
+    // Se descarta ct_1.png (fondo blanco) y se usa ct_1 v2.png con transparencia
     const sprites = {
       enemy: 'assets/img/ct_1 v2.png',
-      civil: 'assets/img/ct_1.png'
+      civil: 'assets/img/ct_1 v2.png'
     };
 
+    // Ajustá left/right/bottom y near/far según dónde pise y pikee cada objetivo
     const maps = [
       {
         name: 'DE_DUST • DESCUBIERTO 1',
@@ -214,16 +214,16 @@ pike-shooter/
         bgMask: 'assets/img/dust_1 - descubierto - 1.png',
         spots: {
           A: {
-            left: '16%',
-            bottom: '28%',
-            near: { scale: 1.0, offsetX: '0px', offsetY: '0px', showTime: 1150, points: 120 },
-            far:  { scale: 0.52, offsetX: '24px', offsetY: '18px', showTime: 800,  points: 250 }
+            left: '15%',
+            bottom: '22%',
+            near: { scale: 0.78, fromX: '-18px', toX: '12px', offsetY: '0px', showTime: 1100, points: 120 },
+            far:  { scale: 0.36, fromX: '0px',   toX: '14px', offsetY: '36px', showTime: 780,  points: 250 }
           },
           B: {
             right: '22%',
-            bottom: '32%',
-            near: { scale: 0.9, offsetX: '0px', offsetY: '0px', showTime: 1100, points: 130 },
-            far:  { scale: 0.46, offsetX: '-18px', offsetY: '22px', showTime: 760,  points: 260 }
+            bottom: '24%',
+            near: { scale: 0.72, fromX: '18px',  toX: '-12px', offsetY: '0px', showTime: 1050, points: 130 },
+            far:  { scale: 0.34, fromX: '0px',   toX: '-14px', offsetY: '34px', showTime: 750,  points: 260 }
           }
         }
       },
@@ -234,15 +234,15 @@ pike-shooter/
         spots: {
           A: {
             left: '14%',
-            bottom: '26%',
-            near: { scale: 1.05, offsetX: '0px', offsetY: '0px', showTime: 1100, points: 120 },
-            far:  { scale: 0.50, offsetX: '20px', offsetY: '16px', showTime: 780,  points: 250 }
+            bottom: '22%',
+            near: { scale: 0.78, fromX: '-18px', toX: '12px', offsetY: '0px', showTime: 1050, points: 120 },
+            far:  { scale: 0.35, fromX: '0px',   toX: '12px', offsetY: '36px', showTime: 760,  points: 250 }
           },
           B: {
-            right: '24%',
-            bottom: '34%',
-            near: { scale: 0.88, offsetX: '0px', offsetY: '0px', showTime: 1050, points: 130 },
-            far:  { scale: 0.45, offsetX: '-16px', offsetY: '20px', showTime: 740,  points: 260 }
+            right: '23%',
+            bottom: '24%',
+            near: { scale: 0.70, fromX: '18px',  toX: '-12px', offsetY: '0px', showTime: 1000, points: 130 },
+            far:  { scale: 0.33, fromX: '0px',   toX: '-12px', offsetY: '34px', showTime: 720,  points: 260 }
           }
         }
       }
@@ -269,7 +269,7 @@ pike-shooter/
     }
 
     function setMap(i) {
-      currentMap = i % maps.length;
+      currentMap = ((i % maps.length) + maps.length) % maps.length;
       const m = maps[currentMap];
       $('bgBase').style.backgroundImage = m.bgBase ? `url('${m.bgBase}')` : 'none';
       $('bgMask').style.backgroundImage = m.bgMask ? `url('${m.bgMask}')` : 'none';
@@ -294,7 +294,6 @@ pike-shooter/
         timeLeft--;
         $('timer').textContent = timeLeft;
 
-        // Rota entre escenarios configurados cada 20s si hay más de 1
         if (timeLeft % 20 === 0 && timeLeft > 0 && maps.length > 1) {
           setMap(currentMap + 1);
         }
@@ -311,13 +310,12 @@ pike-shooter/
       clearTimeout(spawnTimeout);
       document.querySelectorAll('.enemy').forEach(e => e.classList.remove('show', 'hit'));
 
-      let acc = shots ? Math.round(hits / shots * 100) : 0;
+      const acc = shots ? Math.round(hits / shots * 100) : 0;
       $('finalScore').textContent = score;
       $('finalHits').textContent = hits;
       $('finalAcc').textContent = acc + '%';
 
-      let isRecord = score > record;
-      if (isRecord) {
+      if (score > record) {
         record = score;
         localStorage.setItem('pike_record', record);
         $('record').textContent = record;
@@ -346,16 +344,17 @@ pike-shooter/
       const isCivil = Math.random() < 0.18;
       const isFar = Math.random() < 0.45;
       const distCfg = (m.spots?.[side]?.[isFar ? 'far' : 'near']) || {
-        scale: isFar ? 0.5 : 1.0,
-        offsetX: '0px',
+        scale: isFar ? 0.35 : 0.75,
+        fromX: '0px',
+        toX: '0px',
         offsetY: '0px',
-        showTime: isFar ? 780 : 1150,
+        showTime: isFar ? 760 : 1080,
         points: isFar ? 250 : 120
       };
 
-      // Configura escala final de asomo según distancia en el spot
       spotEl.style.setProperty('--peek-scale', distCfg.scale);
-      spotEl.style.setProperty('--peek-offset-x', distCfg.offsetX);
+      spotEl.style.setProperty('--peek-from-x', distCfg.fromX);
+      spotEl.style.setProperty('--peek-to-x', distCfg.toX);
       spotEl.style.setProperty('--peek-offset-y', distCfg.offsetY);
 
       const targetSrc = isCivil ? sprites.civil : sprites.enemy;
@@ -363,16 +362,17 @@ pike-shooter/
         imgEl.src = targetSrc;
       }
 
-      const showTime = distCfg.showTime + (Math.random() * 250 - 100);
+      const showTime = distCfg.showTime + (Math.random() * 220 - 90);
       enemy.classList.toggle('civil', isCivil);
       enemy.dataset.points = distCfg.points;
       enemy.dataset.civil = isCivil ? '1' : '0';
       enemy.dataset.born = Date.now();
-      enemy.classList.remove('hit');
+      enemy.classList.remove('hit', 'show');
 
-      // Pequeño respiro para que aplique el estado oculto (scale 0.01) antes de mostrar escalado
       requestAnimationFrame(() => {
-        enemy.classList.add('show');
+        requestAnimationFrame(() => {
+          enemy.classList.add('show');
+        });
       });
 
       const distTxt = isFar ? `LEJOS • +${distCfg.points} PTS` : `CERCA • +${distCfg.points} PTS`;
@@ -384,27 +384,27 @@ pike-shooter/
           combo = 0;
           $('combo').style.display = 'none';
         }
-        let delay = Math.max(280, 900 - (60 - timeLeft) * 8);
+        const delay = Math.max(280, 900 - (60 - timeLeft) * 8);
         spawnTimeout = setTimeout(spawnLoop, delay + Math.random() * 450);
       }, showTime);
     }
 
-    // Disparo
     $('game').addEventListener('pointerdown', e => {
       if ($('startScreen').style.display !== 'none' || $('endScreen').style.display === 'flex') return;
       shots++;
-      let hm = $('hitmarker');
+      const rect = $('game').getBoundingClientRect();
+      const hm = $('hitmarker');
       hm.style.display = 'block';
-      hm.style.left = e.clientX + 'px';
-      hm.style.top = e.clientY + 'px';
+      hm.style.left = (e.clientX - rect.left) + 'px';
+      hm.style.top = (e.clientY - rect.top) + 'px';
       setTimeout(() => hm.style.display = 'none', 120);
 
       try {
-        let a = new AudioContext();
-        let o = a.createOscillator();
+        const a = new AudioContext();
+        const o = a.createOscillator();
         o.frequency.value = 900;
         o.type = 'square';
-        let g = a.createGain();
+        const g = a.createGain();
         g.gain.value = 0.08;
         o.connect(g);
         g.connect(a.destination);
@@ -416,15 +416,15 @@ pike-shooter/
     ['A', 'B'].forEach(side => {
       $('enemy' + side).addEventListener('pointerdown', e => {
         e.stopPropagation();
-        let el = e.currentTarget;
+        const el = e.currentTarget;
         if (!el.classList.contains('show')) return;
 
         hits++;
-        let born = parseInt(el.dataset.born);
-        let reaction = Date.now() - born;
-        let isCivil = el.dataset.civil === '1';
-        let base = parseInt(el.dataset.points);
-        let speedBonus = reaction < 400 ? 100 : reaction < 700 ? 50 : 0;
+        const born = parseInt(el.dataset.born);
+        const reaction = Date.now() - born;
+        const isCivil = el.dataset.civil === '1';
+        const base = parseInt(el.dataset.points);
+        const speedBonus = reaction < 400 ? 100 : reaction < 700 ? 50 : 0;
         let pts = 0;
 
         if (isCivil) {
@@ -446,7 +446,7 @@ pike-shooter/
         score = Math.max(0, score + pts);
         $('score').textContent = score;
 
-        let dmg = document.createElement('div');
+        const dmg = document.createElement('div');
         dmg.className = 'dmg';
         dmg.textContent = (pts > 0 ? '+' : '') + pts;
         dmg.style.color = pts > 0 ? '#ffcc00' : '#ff6b6b';
@@ -460,9 +460,8 @@ pike-shooter/
       });
     });
 
-    // Mira custom en PC
     document.addEventListener('mousemove', e => {
-      let c = $('crosshair');
+      const c = $('crosshair');
       c.style.display = 'block';
       c.style.left = e.clientX + 'px';
       c.style.top = e.clientY + 'px';
