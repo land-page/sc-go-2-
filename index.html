@@ -41,33 +41,26 @@
       }
     }
 
-    /* Capas de escenario */
-    .bg {
+    /* Fondo limpio fijo */
+    #bgBase {
       position: absolute;
       inset: 0;
       background-size: cover;
       background-position: center;
-      pointer-events: none;
-    }
-
-    #bgBase {
       z-index: 1;
-    }
-
-    #bgMask {
-      z-index: 2;
+      pointer-events: none;
     }
 
     .bg-label {
       position: absolute;
-      top: 54px;
+      top: 52px;
       left: 12px;
       background: rgba(0, 0, 0, 0.78);
-      padding: 6px 10px;
+      padding: 5px 10px;
       border-radius: 6px;
       font-weight: bold;
       letter-spacing: 0.5px;
-      font-size: 13px;
+      font-size: 12px;
       z-index: 25;
       max-width: 72%;
     }
@@ -138,24 +131,17 @@
       padding: 4px 8px;
       border-radius: 20px;
       font-weight: 900;
-      font-size: 13px;
+      font-size: 12px;
       display: none;
       z-index: 30;
     }
 
-    /* Zonas de objetivo (1 enemigo activo a la vez) */
-    .spot {
+    /* Objetivo CT aleatorio (1 por vez) */
+    #ctTarget {
       position: absolute;
-      width: 120px;
-      height: 160px;
+      width: 110px;
+      height: 155px;
       z-index: 10;
-      pointer-events: none;
-    }
-
-    .enemy {
-      position: relative;
-      width: 100%;
-      height: 100%;
       opacity: 0;
       transform: scale(0.01);
       transform-origin: bottom center;
@@ -163,27 +149,54 @@
       pointer-events: none;
       cursor: pointer;
       display: flex;
-      align-items: center;
+      align-items: flex-end;
       justify-content: center;
-      border-radius: 8px;
-      border: 2px dashed rgba(255, 204, 0, 0.75);
-      background: rgba(255, 50, 50, 0.28);
-      color: #fff;
-      font-weight: 900;
-      font-size: 12px;
-      text-shadow: 1px 1px 2px #000;
     }
 
-    .enemy.show {
+    #ctTarget.show {
       opacity: 1;
       pointer-events: auto;
       transform: scale(1);
     }
 
-    .enemy.hit {
-      opacity: 0.9;
-      transform: scale(0.9) !important;
-      background: rgba(0, 255, 136, 0.45);
+    #ctTarget.hit {
+      opacity: 0.85;
+      transform: scale(0.88) !important;
+    }
+
+    #ctImg {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      object-position: bottom center;
+      pointer-events: none;
+      user-select: none;
+      -webkit-user-drag: none;
+    }
+
+    #ctFallback {
+      display: none;
+      width: 100%;
+      height: 100%;
+      border-radius: 8px;
+      border: 2px dashed #ffcc00;
+      background: rgba(200, 35, 35, 0.72);
+      color: #fff;
+      font-weight: 900;
+      font-size: 12px;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 4px;
+      text-shadow: 1px 1px 2px #000;
+    }
+
+    #ctTarget.no-img #ctImg {
+      display: none;
+    }
+
+    #ctTarget.no-img #ctFallback {
+      display: flex;
     }
 
     .dmg {
@@ -373,8 +386,7 @@
 </head>
 <body>
   <div id="game">
-    <div id="bgBase" class="bg"></div>
-    <div id="bgMask" class="bg"></div>
+    <div id="bgBase"></div>
 
     <div class="bg-label" id="mapLabel">MAPA: <small>DE_DUST • LISTO</small></div>
 
@@ -389,13 +401,10 @@
 
     <div id="combo">COMBO x2 🔥</div>
 
-    <!-- Solo 1 enemigo activo por vez -->
-    <div class="spot" id="spotA">
-      <div class="enemy" id="enemyA" title="Objetivo A">CT A</div>
-    </div>
-
-    <div class="spot" id="spotB">
-      <div class="enemy" id="enemyB" title="Objetivo B">CT B</div>
+    <!-- 1 solo objetivo CT por vez -->
+    <div id="ctTarget" title="Enemigo CT">
+      <img id="ctImg" alt="Enemigo CT">
+      <div id="ctFallback">CT</div>
     </div>
 
     <div id="hitmarker"></div>
@@ -403,7 +412,7 @@
     <div class="screen" id="startScreen">
       <h1>PIKE SHOOTER<span>ARCADE • TIPO CS2</span></h1>
       <p>
-        Asoma 1 enemigo CT por vez en las coberturas de Dust 1.<br>
+        Los CT aparecen de forma aleatoria sobre Dust 1.<br>
         <b style="color:#00ff88">🟢 Cerca = +120 pts • Lejos = +250 pts (más bonus por rapidez)</b>
       </p>
 
@@ -445,25 +454,25 @@
   <script>
     const $ = id => document.getElementById(id);
 
-    const sceneAssets = {
-      name: 'DE_DUST',
-      clean: 'assets/img/dust_1/v2/dust_1_limpio.png',
-      ct1: 'assets/img/dust_1/v2/dust_1_ct_1.png',
-      ct2: 'assets/img/dust_1/v2/dust_1_ct_2.png'
+    const assets = {
+      mapName: 'DE_DUST',
+      bgClean: 'assets/img/dust_1/v2/dust_1_limpio.png',
+      ctNear:  'assets/img/dust_1/v2/dust_1_ct_2.png',
+      ctFar:   'assets/img/dust_1/v2/dust_1_ct_1.png'
     };
 
-    const spotConfigs = {
-      A: {
-        near: { left: '16%', bottom: '14%', width: '130px', height: '170px', showTime: 1050, points: 120, image: sceneAssets.ct2 },
-        far:  { left: '26%', bottom: '32%', width: '80px',  height: '105px', showTime: 760,  points: 250, image: sceneAssets.ct1 }
-      },
-      B: {
-        near: { right: '15%', bottom: '12%', width: '130px', height: '170px', showTime: 1000, points: 120, image: sceneAssets.ct2 },
-        far:  { right: '24%', bottom: '34%', width: '80px',  height: '105px', showTime: 740,  points: 250, image: sceneAssets.ct1 }
-      }
+    // Puntos aleatorios posibles para cerca (near) y lejos (far)
+    const spawnPresets = {
+      near: [
+        { left: '16%', bottom: '12%', width: '120px', height: '165px', showTime: 1050, points: 120 },
+        { left: '72%', bottom: '12%', width: '120px', height: '165px', showTime: 1000, points: 120 }
+      ],
+      far: [
+        { left: '28%', bottom: '32%', width: '74px',  height: '102px', showTime: 760,  points: 250 },
+        { left: '62%', bottom: '34%', width: '74px',  height: '102px', showTime: 740,  points: 250 }
+      ]
     };
 
-    const assetStatus = {};
     let selectedDuration = 60;
     let score = 0;
     let hits = 0;
@@ -474,17 +483,26 @@
     let hitmarkerTimeout = null;
     let combo = 0;
     let record = parseInt(localStorage.getItem('pike_record') || 0, 10) || 0;
+    let bgLoaded = false;
 
     $('record').textContent = record;
     $('bestStart').textContent = record;
 
-    // Verifica qué imágenes cargan de verdad en el navegador
-    [sceneAssets.clean, sceneAssets.ct1, sceneAssets.ct2].forEach(url => {
-      const probe = new Image();
-      probe.onload = () => { assetStatus[url] = true; };
-      probe.onerror = () => { assetStatus[url] = false; };
-      probe.src = url;
-    });
+    // Fondo limpio fijo
+    const bgProbe = new Image();
+    bgProbe.onload = () => {
+      bgLoaded = true;
+      $('bgBase').style.backgroundImage = `url('${assets.bgClean}')`;
+    };
+    bgProbe.onerror = () => {
+      bgLoaded = false;
+      $('bgBase').style.background = 'linear-gradient(180deg, #4b6cb7 0%, #c89d54 55%, #5c4018 100%)';
+    };
+    bgProbe.src = assets.bgClean;
+
+    // Fallback visual si el PNG del CT aún no está disponible
+    $('ctImg').onload = () => $('ctTarget').classList.remove('no-img');
+    $('ctImg').onerror = () => $('ctTarget').classList.add('no-img');
 
     function selectDuration(seconds) {
       selectedDuration = seconds;
@@ -495,32 +513,12 @@
       });
     }
 
-    function applySpotBox(spotEl, cfg) {
-      spotEl.style.left = cfg.left || 'auto';
-      spotEl.style.right = cfg.right || 'auto';
-      spotEl.style.bottom = cfg.bottom || '15%';
-      spotEl.style.top = cfg.top || 'auto';
-      spotEl.style.width = cfg.width || '120px';
-      spotEl.style.height = cfg.height || '160px';
+    function hideTarget() {
+      const el = $('ctTarget');
+      el.classList.remove('show', 'hit');
     }
 
-    function setBgLayer(el, url) {
-      el.style.backgroundImage = url ? `url('${url}')` : 'none';
-    }
-
-    function setCleanCover() {
-      setBgLayer($('bgBase'), sceneAssets.clean);
-      setBgLayer($('bgMask'), sceneAssets.clean);
-    }
-
-    function hideAllEnemies() {
-      ['A', 'B'].forEach(s => {
-        const el = $('enemy' + s);
-        el.classList.remove('show', 'hit');
-      });
-    }
-
-    function clearActiveRoundTimers() {
+    function clearTimers() {
       clearInterval(timerInt);
       clearTimeout(spawnTimeout);
       clearTimeout(hitmarkerTimeout);
@@ -528,22 +526,16 @@
       spawnTimeout = null;
       hitmarkerTimeout = null;
       $('hitmarker').style.display = 'none';
-      hideAllEnemies();
+      hideTarget();
     }
 
-    function formatStatusNote(url) {
-      return assetStatus[url] === false ? ' • IMG NO ENCONTRADA' : '';
-    }
-
-    function initScene() {
-      setCleanCover();
-      applySpotBox($('spotA'), spotConfigs.A.near);
-      applySpotBox($('spotB'), spotConfigs.B.near);
-      $('mapLabel').innerHTML = `MAPA: <small>${sceneAssets.name} • LISTO (${selectedDuration}s)${formatStatusNote(sceneAssets.clean)}</small>`;
+    function updateLabel(extra) {
+      const note = bgLoaded ? '' : ' • FONDO FALLBACK';
+      $('mapLabel').innerHTML = `MAPA: <small>${assets.mapName} • ${extra}${note}</small>`;
     }
 
     function startGame() {
-      clearActiveRoundTimers();
+      clearTimers();
 
       score = 0;
       hits = 0;
@@ -557,8 +549,7 @@
       $('startScreen').style.display = 'none';
       $('endScreen').style.display = 'none';
       $('combo').style.display = 'none';
-
-      initScene();
+      updateLabel(`EN JUEGO (${selectedDuration}s)`);
 
       timerInt = setInterval(() => {
         timeLeft--;
@@ -569,23 +560,21 @@
         }
       }, 1000);
 
-      spawnLoop();
+      spawnRandomCT();
     }
 
     function exitToMenu() {
-      clearActiveRoundTimers();
-      setCleanCover();
+      clearTimers();
       $('combo').style.display = 'none';
       $('endScreen').style.display = 'none';
       $('startScreen').style.display = 'flex';
       $('timer').textContent = selectedDuration;
       $('timer').style.color = '#ffcc00';
-      $('mapLabel').innerHTML = `MAPA: <small>${sceneAssets.name} • MENÚ (${selectedDuration}s)</small>`;
+      updateLabel(`MENÚ (${selectedDuration}s)`);
     }
 
     function endGame() {
-      clearActiveRoundTimers();
-      setCleanCover();
+      clearTimers();
 
       const acc = shots ? Math.round((hits / shots) * 100) : 0;
       $('finalScore').textContent = score;
@@ -611,50 +600,51 @@
       $('endScreen').style.display = 'flex';
     }
 
-    function spawnLoop() {
-      // Garantiza 1 solo enemigo activo por vez
-      hideAllEnemies();
-
-      const side = Math.random() < 0.5 ? 'A' : 'B';
-      const spotEl = $('spot' + side);
-      const enemy = $('enemy' + side);
+    function spawnRandomCT() {
+      hideTarget();
 
       const isFar = Math.random() < 0.45;
       const distKey = isFar ? 'far' : 'near';
-      const cfg = spotConfigs[side][distKey];
+      const list = spawnPresets[distKey];
+      const spot = list[Math.floor(Math.random() * list.length)];
+      const spriteUrl = isFar ? assets.ctFar : assets.ctNear;
 
-      applySpotBox(spotEl, cfg);
-      setBgLayer($('bgMask'), cfg.image);
+      const el = $('ctTarget');
+      el.style.left = spot.left;
+      el.style.bottom = spot.bottom;
+      el.style.width = spot.width;
+      el.style.height = spot.height;
 
-      const showTime = cfg.showTime + (Math.random() * 200 - 80);
-      enemy.textContent = isFar ? `CT ${side} (LEJOS)` : `CT ${side} (CERCA)`;
-      enemy.dataset.points = cfg.points;
-      enemy.dataset.born = Date.now();
-      enemy.classList.remove('hit', 'show');
+      $('ctFallback').textContent = isFar ? 'CT LEJOS' : 'CT CERCA';
+      if ($('ctImg').getAttribute('src') !== spriteUrl) {
+        $('ctImg').src = spriteUrl;
+      }
+
+      el.dataset.points = spot.points;
+      el.dataset.born = Date.now();
+      el.classList.remove('hit', 'show');
 
       requestAnimationFrame(() => {
         requestAnimationFrame(() => {
-          enemy.classList.add('show');
+          el.classList.add('show');
         });
       });
 
-      const distTxt = isFar ? `LEJOS • +${cfg.points} PTS` : `CERCA • +${cfg.points} PTS`;
-      $('mapLabel').innerHTML = `MAPA: <small>${sceneAssets.name} • ${distTxt}${formatStatusNote(cfg.image)}</small>`;
+      updateLabel(isFar ? `LEJOS • +${spot.points} PTS` : `CERCA • +${spot.points} PTS`);
 
+      const showTime = spot.showTime + (Math.random() * 200 - 80);
       spawnTimeout = setTimeout(() => {
-        hideAllEnemies();
-        setCleanCover();
+        hideTarget();
         if (Math.random() < 0.3) {
           combo = 0;
           $('combo').style.display = 'none';
         }
         const elapsed = selectedDuration - timeLeft;
         const delay = Math.max(260, 850 - elapsed * 6);
-        spawnTimeout = setTimeout(spawnLoop, delay + Math.random() * 420);
+        spawnTimeout = setTimeout(spawnRandomCT, delay + Math.random() * 420);
       }, showTime);
     }
 
-    // Fase de captura para registrar todos los disparos válidos (incluidos los aciertos con stopPropagation) sin contar clics en el HUD
     $('game').addEventListener('pointerdown', e => {
       if ($('startScreen').style.display !== 'none' || $('endScreen').style.display === 'flex') return;
       if (e.target.closest('#hud')) return;
@@ -686,44 +676,40 @@
       } catch (_) {}
     }, true);
 
-    ['A', 'B'].forEach(side => {
-      $('enemy' + side).addEventListener('pointerdown', e => {
-        e.stopPropagation();
-        const el = e.currentTarget;
-        if (!el.classList.contains('show')) return;
+    $('ctTarget').addEventListener('pointerdown', e => {
+      e.stopPropagation();
+      const el = e.currentTarget;
+      if (!el.classList.contains('show')) return;
 
-        hits++;
-        const born = parseInt(el.dataset.born, 10);
-        const reaction = Date.now() - born;
-        const base = parseInt(el.dataset.points, 10);
-        const speedBonus = reaction < 400 ? 100 : reaction < 700 ? 50 : 0;
+      hits++;
+      const born = parseInt(el.dataset.born, 10);
+      const reaction = Date.now() - born;
+      const base = parseInt(el.dataset.points, 10);
+      const speedBonus = reaction < 400 ? 100 : reaction < 700 ? 50 : 0;
 
-        combo++;
-        let pts = base + speedBonus;
-        if (combo >= 3) {
-          pts *= 2;
-          $('combo').style.display = 'block';
-          $('combo').textContent = `COMBO x2 🔥 ${combo} seguidos`;
-        } else {
-          $('combo').style.display = 'none';
-        }
+      combo++;
+      let pts = base + speedBonus;
+      if (combo >= 3) {
+        pts *= 2;
+        $('combo').style.display = 'block';
+        $('combo').textContent = `COMBO x2 🔥 ${combo} seguidos`;
+      } else {
+        $('combo').style.display = 'none';
+      }
 
-        score = Math.max(0, score + pts);
-        $('score').textContent = score;
+      score = Math.max(0, score + pts);
+      $('score').textContent = score;
 
-        const dmg = document.createElement('div');
-        dmg.className = 'dmg';
-        dmg.textContent = '+' + pts;
-        dmg.style.color = '#ffcc00';
-        el.appendChild(dmg);
-        setTimeout(() => dmg.remove(), 700);
+      const dmg = document.createElement('div');
+      dmg.className = 'dmg';
+      dmg.textContent = '+' + pts;
+      el.appendChild(dmg);
+      setTimeout(() => dmg.remove(), 700);
 
-        el.classList.add('hit');
-        el.classList.remove('show');
-        setCleanCover();
-        clearTimeout(spawnTimeout);
-        spawnTimeout = setTimeout(spawnLoop, 240 + Math.random() * 380);
-      });
+      el.classList.add('hit');
+      el.classList.remove('show');
+      clearTimeout(spawnTimeout);
+      spawnTimeout = setTimeout(spawnRandomCT, 240 + Math.random() * 380);
     });
 
     document.addEventListener('mousemove', e => {
@@ -734,7 +720,7 @@
     });
 
     selectDuration(60);
-    initScene();
+    updateLabel(`LISTO (${selectedDuration}s)`);
   </script>
 </body>
 </html>
