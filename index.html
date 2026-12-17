@@ -16,119 +16,361 @@ pike-shooter/
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>PIKE SHOOTER - Arcade CS</title>
   <style>
-    *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-    body{background:#0a0a0a;color:white;font-family:Arial, sans-serif;overflow:hidden;user-select:none;display:flex;align-items:center;justify-content:center;min-height:100dvh}
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      background: #0a0a0a;
+      color: #fff;
+      font-family: Arial, sans-serif;
+      overflow: hidden;
+      user-select: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 100dvh;
+    }
 
     /* Encuadre 16:9 para pruebas en navegador */
-    #game{
-      position:relative;
-      width:min(100vw, calc(100dvh * 16 / 9), 1000px);
-      aspect-ratio:16 / 9;
-      overflow:hidden;
-      cursor:crosshair;
-      border:3px solid #ffcc00;
-      background:#111;
-    }
-    @media(min-width:1000px){#game{border-radius:12px}}
-
-    /* CAPAS DE ESCENARIO */
-    .bg{position:absolute;inset:0;background-size:cover;background-position:center;transition:opacity .25s;pointer-events:none}
-    #bgBase{z-index:1;opacity:1}
-    #bgMask{z-index:2;opacity:1}
-
-    .bg-label{position:absolute;top:54px;left:12px;background:rgba(0,0,0,.72);padding:6px 10px;border-radius:6px;font-weight:bold;letter-spacing:1px;z-index:25}
-    .bg-label small{color:#ffcc00}
-
-    /* HUD */
-    #hud{position:absolute;top:0;left:0;right:0;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 14px;background:rgba(0,0,0,.75);z-index:30;font-weight:bold}
-    .hud-group{display:flex;align-items:center;gap:14px}
-    #timer{color:#ffcc00;font-size:22px}
-    #score{color:#00ff88;font-size:22px}
-    #record{color:#ff6b6b;font-size:14px}
-    #exitBtn{
-      background:#2b2b2b;
-      color:#fff;
-      border:1px solid #666;
-      padding:6px 12px;
-      font-size:13px;
-      font-weight:bold;
-      border-radius:6px;
-      cursor:pointer;
-    }
-    #exitBtn:hover{border-color:#ffcc00;color:#ffcc00}
-    #exitBtn:active{transform:translateY(1px)}
-
-    #combo{position:absolute;top:52px;right:12px;background:#ffcc00;color:black;padding:4px 8px;border-radius:20px;font-weight:900;display:none;z-index:30}
-
-    /* ZONAS DE PIKEO (hitboxes sobre las posiciones de las capturas) */
-    .spot{
-      position:absolute;
-      width:140px;
-      height:190px;
-      z-index:10;
-      pointer-events:none;
-    }
-    .enemy{
-      position:relative;
-      width:100%;
-      height:100%;
-      opacity:0;
-      transform:scale(0.01);
-      transform-origin:bottom center;
-      transition:transform .14s ease-out, opacity .1s ease-out;
-      pointer-events:auto;
-      cursor:pointer;
-    }
-    .enemy.show{
-      opacity:1;
-      transform:scale(1);
-    }
-    .enemy.hit{
-      opacity:0.9;
-      transform:scale(0.9) !important;
+    #game {
+      position: relative;
+      width: min(100vw, calc(100dvh * 16 / 9), 1000px);
+      aspect-ratio: 16 / 9;
+      overflow: hidden;
+      cursor: crosshair;
+      border: 3px solid #ffcc00;
+      background: #111;
     }
 
-    .dmg{position:absolute;top:-10px;left:50%;transform:translateX(-50%);font-weight:900;font-size:26px;color:#ffcc00;text-shadow:2px 2px 0 black;z-index:35;pointer-events:none;animation:floatUp .7s forwards}
-    @keyframes floatUp{to{transform:translate(-50%,-40px);opacity:0}}
-
-    #hitmarker{position:absolute;width:40px;height:40px;border:3px solid #ffcc00;border-radius:50%;pointer-events:none;display:none;z-index:40;transform:translate(-50%,-50%)}
-    #hitmarker::after,#hitmarker::before{content:'';position:absolute;left:50%;top:50%;width:3px;height:100%;background:#ffcc00}
-    #hitmarker::after{transform:translate(-50%,-50%) rotate(45deg)}
-    #hitmarker::before{transform:translate(-50%,-50%) rotate(-45deg)}
-
-    /* PANTALLAS */
-    .screen{position:absolute;inset:0;background:rgba(0,0,0,.88);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;z-index:50;padding:20px}
-    .screen h1{font-size:44px;color:#ffcc00;text-shadow:3px 3px 0 #c00;line-height:1}
-    .screen h1 span{color:white;font-size:18px;display:block;letter-spacing:4px;margin-top:6px}
-    .screen p{margin:8px 0;color:#ccc;line-height:1.45;font-size:15px}
-
-    .time-selector{margin:8px 0;display:flex;flex-direction:column;align-items:center;gap:6px}
-    .time-selector-label{font-size:12px;letter-spacing:1px;color:#ffcc00;font-weight:bold}
-    .time-options{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
-    .time-btn{
-      background:#222;
-      color:#eee;
-      border:2px solid #555;
-      padding:7px 14px;
-      font-size:14px;
-      font-weight:bold;
-      border-radius:8px;
-      cursor:pointer;
-    }
-    .time-btn.active{
-      background:#ffcc00;
-      color:#000;
-      border-color:#ffcc00;
+    @media (min-width: 1000px) {
+      #game {
+        border-radius: 12px;
+      }
     }
 
-    button.play-btn{background:#ffcc00;color:black;border:none;padding:13px 28px;font-size:18px;font-weight:900;border-radius:10px;cursor:pointer;margin-top:8px;box-shadow:0 5px 0 #a67c00}
-    button.play-btn:active{transform:translateY(3px);box-shadow:none}
+    /* Capas de escenario */
+    .bg {
+      position: absolute;
+      inset: 0;
+      background-size: cover;
+      background-position: center;
+      transition: opacity 0.25s;
+      pointer-events: none;
+    }
 
-    .stats{display:flex;gap:14px;margin:10px 0}
-    .stats div{background:#222;padding:8px 14px;border-radius:10px}
-    .stats b{font-size:22px;display:block}
-    #bestBadge{background:#00ff88;color:black;padding:6px 12px;border-radius:20px;font-weight:900;display:none}
-    #crosshair{position:fixed;width:28px;height:28px;border:2px solid #ffcc00;border-radius:50%;pointer-events:none;z-index:100;display:none;transform:translate(-50%,-50%)}
+    #bgBase {
+      z-index: 1;
+      opacity: 1;
+    }
+
+    #bgMask {
+      z-index: 2;
+      opacity: 1;
+    }
+
+    .bg-label {
+      position: absolute;
+      top: 54px;
+      left: 12px;
+      background: rgba(0, 0, 0, 0.72);
+      padding: 6px 10px;
+      border-radius: 6px;
+      font-weight: bold;
+      letter-spacing: 1px;
+      z-index: 25;
+    }
+
+    .bg-label small {
+      color: #ffcc00;
+    }
+
+    /* HUD superior */
+    #hud {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 14px;
+      background: rgba(0, 0, 0, 0.75);
+      z-index: 30;
+      font-weight: bold;
+    }
+
+    .hud-group {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    #timer {
+      color: #ffcc00;
+      font-size: 22px;
+    }
+
+    #score {
+      color: #00ff88;
+      font-size: 22px;
+    }
+
+    #record {
+      color: #ff6b6b;
+      font-size: 14px;
+    }
+
+    #exitBtn {
+      background: #2b2b2b;
+      color: #fff;
+      border: 1px solid #666;
+      padding: 6px 12px;
+      font-size: 13px;
+      font-weight: bold;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+
+    #exitBtn:hover {
+      border-color: #ffcc00;
+      color: #ffcc00;
+    }
+
+    #exitBtn:active {
+      transform: translateY(1px);
+    }
+
+    #combo {
+      position: absolute;
+      top: 52px;
+      right: 12px;
+      background: #ffcc00;
+      color: #000;
+      padding: 4px 8px;
+      border-radius: 20px;
+      font-weight: 900;
+      display: none;
+      z-index: 30;
+    }
+
+    /* Zonas de objetivo (hitboxes alineadas con las escenas) */
+    .spot {
+      position: absolute;
+      width: 140px;
+      height: 190px;
+      z-index: 10;
+      pointer-events: none;
+    }
+
+    .enemy {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      opacity: 0;
+      transform: scale(0.01);
+      transform-origin: bottom center;
+      transition: transform 0.14s ease-out, opacity 0.1s ease-out;
+      pointer-events: auto;
+      cursor: pointer;
+    }
+
+    .enemy.show {
+      opacity: 1;
+      transform: scale(1);
+    }
+
+    .enemy.hit {
+      opacity: 0.9;
+      transform: scale(0.9) !important;
+    }
+
+    .dmg {
+      position: absolute;
+      top: -10px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-weight: 900;
+      font-size: 26px;
+      color: #ffcc00;
+      text-shadow: 2px 2px 0 #000;
+      z-index: 35;
+      pointer-events: none;
+      animation: floatUp 0.7s forwards;
+    }
+
+    @keyframes floatUp {
+      to {
+        transform: translate(-50%, -40px);
+        opacity: 0;
+      }
+    }
+
+    #hitmarker {
+      position: absolute;
+      width: 40px;
+      height: 40px;
+      border: 3px solid #ffcc00;
+      border-radius: 50%;
+      pointer-events: none;
+      display: none;
+      z-index: 40;
+      transform: translate(-50%, -50%);
+    }
+
+    #hitmarker::after,
+    #hitmarker::before {
+      content: '';
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 3px;
+      height: 100%;
+      background: #ffcc00;
+    }
+
+    #hitmarker::after {
+      transform: translate(-50%, -50%) rotate(45deg);
+    }
+
+    #hitmarker::before {
+      transform: translate(-50%, -50%) rotate(-45deg);
+    }
+
+    /* Pantallas de inicio y fin */
+    .screen {
+      position: absolute;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.88);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      z-index: 50;
+      padding: 20px;
+    }
+
+    .screen h1 {
+      font-size: 44px;
+      color: #ffcc00;
+      text-shadow: 3px 3px 0 #c00;
+      line-height: 1;
+    }
+
+    .screen h1 span {
+      color: #fff;
+      font-size: 18px;
+      display: block;
+      letter-spacing: 4px;
+      margin-top: 6px;
+    }
+
+    .screen p {
+      margin: 8px 0;
+      color: #ccc;
+      line-height: 1.45;
+      font-size: 15px;
+    }
+
+    .time-selector {
+      margin: 8px 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .time-selector-label {
+      font-size: 12px;
+      letter-spacing: 1px;
+      color: #ffcc00;
+      font-weight: bold;
+    }
+
+    .time-options {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    .time-btn {
+      background: #222;
+      color: #eee;
+      border: 2px solid #555;
+      padding: 7px 14px;
+      font-size: 14px;
+      font-weight: bold;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+
+    .time-btn.active {
+      background: #ffcc00;
+      color: #000;
+      border-color: #ffcc00;
+    }
+
+    button.play-btn {
+      background: #ffcc00;
+      color: #000;
+      border: none;
+      padding: 13px 28px;
+      font-size: 18px;
+      font-weight: 900;
+      border-radius: 10px;
+      cursor: pointer;
+      margin-top: 8px;
+      box-shadow: 0 5px 0 #a67c00;
+    }
+
+    button.play-btn:active {
+      transform: translateY(3px);
+      box-shadow: none;
+    }
+
+    .stats {
+      display: flex;
+      gap: 14px;
+      margin: 10px 0;
+    }
+
+    .stats div {
+      background: #222;
+      padding: 8px 14px;
+      border-radius: 10px;
+    }
+
+    .stats b {
+      font-size: 22px;
+      display: block;
+    }
+
+    #bestBadge {
+      background: #00ff88;
+      color: #000;
+      padding: 6px 12px;
+      border-radius: 20px;
+      font-weight: 900;
+      display: none;
+    }
+
+    #crosshair {
+      position: fixed;
+      width: 28px;
+      height: 28px;
+      border: 2px solid #ffcc00;
+      border-radius: 50%;
+      pointer-events: none;
+      z-index: 100;
+      display: none;
+      transform: translate(-50%, -50%);
+    }
   </style>
 </head>
 <body>
@@ -149,7 +391,6 @@ pike-shooter/
 
     <div id="combo">COMBO x2 🔥</div>
 
-    <!-- Spot A (izquierda / cerca) y Spot B (derecha / lejos) -->
     <div class="spot" id="spotA">
       <div class="enemy" id="enemyA" title="Objetivo A"></div>
     </div>
@@ -204,29 +445,38 @@ pike-shooter/
   <div id="crosshair"></div>
 
   <script>
-    let selectedDuration = 60;
-    let score = 0, hits = 0, shots = 0, timeLeft = 60, timerInt = null, spawnTimeout = null, combo = 0;
-    let record = parseInt(localStorage.getItem('pike_record') || 0);
+    const $ = id => document.getElementById(id);
 
-    // Imágenes ubicadas en assets/img/dust_1/v1/
     const sceneAssets = {
       name: 'DE_DUST',
-      clean: 'assets/img/dust_1/v1/dust_1_limpio.png',
-      ct1:   'assets/img/dust_1/v1/dust_1_ct_1.png',
-      ct2:   'assets/img/dust_1/v1/dust_1_ct_2.png',
-      spots: {
-        A: {
-          near: { left: '16%', bottom: '14%', width: '160px', height: '210px', showTime: 1050, points: 120, image: 'assets/img/dust_1/v1/dust_1_ct_2.png' },
-          far:  { left: '24%', bottom: '34%', width: '90px',  height: '120px', showTime: 760,  points: 250, image: 'assets/img/dust_1/v1/dust_1_ct_1.png' }
-        },
-        B: {
-          near: { right: '14%', bottom: '12%', width: '165px', height: '215px', showTime: 1000, points: 120, image: 'assets/img/dust_1/v1/dust_1_ct_2.png' },
-          far:  { right: '22%', bottom: '36%', width: '95px',  height: '125px', showTime: 740,  points: 250, image: 'assets/img/dust_1/v1/dust_1_ct_1.png' }
-        }
+      clean: 'assets/img/dust_1/v2/dust_1_limpio.png',
+      ct1: 'assets/img/dust_1/v2/dust_1_ct_1.png',
+      ct2: 'assets/img/dust_1/v2/dust_1_ct_2.png'
+    };
+
+    // Configuración centralizada por lado y distancia (cerca / lejos)
+    const spotConfigs = {
+      A: {
+        near: { left: '16%', bottom: '14%', width: '160px', height: '210px', showTime: 1050, points: 120, image: sceneAssets.ct2 },
+        far:  { left: '24%', bottom: '34%', width: '90px',  height: '120px', showTime: 760,  points: 250, image: sceneAssets.ct1 }
+      },
+      B: {
+        near: { right: '14%', bottom: '12%', width: '165px', height: '215px', showTime: 1000, points: 120, image: sceneAssets.ct2 },
+        far:  { right: '22%', bottom: '36%', width: '95px',  height: '125px', showTime: 740,  points: 250, image: sceneAssets.ct1 }
       }
     };
 
-    const $ = id => document.getElementById(id);
+    let selectedDuration = 60;
+    let score = 0;
+    let hits = 0;
+    let shots = 0;
+    let timeLeft = 60;
+    let timerInt = null;
+    let spawnTimeout = null;
+    let hitmarkerTimeout = null;
+    let combo = 0;
+    let record = parseInt(localStorage.getItem('pike_record') || 0, 10) || 0;
+
     $('record').textContent = record;
     $('bestStart').textContent = record;
 
@@ -254,14 +504,27 @@ pike-shooter/
       $('bgMask').style.opacity = 1;
     }
 
+    function clearActiveRoundTimers() {
+      clearInterval(timerInt);
+      clearTimeout(spawnTimeout);
+      clearTimeout(hitmarkerTimeout);
+      timerInt = null;
+      spawnTimeout = null;
+      hitmarkerTimeout = null;
+      $('hitmarker').style.display = 'none';
+      document.querySelectorAll('.enemy').forEach(e => e.classList.remove('show', 'hit'));
+    }
+
     function initScene() {
       setCleanCover();
-      applySpotBox($('spotA'), sceneAssets.spots.A.near);
-      applySpotBox($('spotB'), sceneAssets.spots.B.near);
+      applySpotBox($('spotA'), spotConfigs.A.near);
+      applySpotBox($('spotB'), spotConfigs.B.near);
       $('mapLabel').innerHTML = `MAPA: <small>${sceneAssets.name} • LISTO (${selectedDuration}s)</small>`;
     }
 
     function startGame() {
+      clearActiveRoundTimers();
+
       score = 0;
       hits = 0;
       shots = 0;
@@ -276,23 +539,21 @@ pike-shooter/
       $('combo').style.display = 'none';
 
       initScene();
-      clearInterval(timerInt);
-      clearTimeout(spawnTimeout);
 
       timerInt = setInterval(() => {
         timeLeft--;
         $('timer').textContent = timeLeft;
         $('timer').style.color = timeLeft <= 10 ? 'red' : '#ffcc00';
-        if (timeLeft <= 0) endGame();
+        if (timeLeft <= 0) {
+          endGame();
+        }
       }, 1000);
 
       spawnLoop();
     }
 
     function exitToMenu() {
-      clearInterval(timerInt);
-      clearTimeout(spawnTimeout);
-      document.querySelectorAll('.enemy').forEach(e => e.classList.remove('show', 'hit'));
+      clearActiveRoundTimers();
       setCleanCover();
       $('combo').style.display = 'none';
       $('endScreen').style.display = 'none';
@@ -303,12 +564,10 @@ pike-shooter/
     }
 
     function endGame() {
-      clearInterval(timerInt);
-      clearTimeout(spawnTimeout);
-      document.querySelectorAll('.enemy').forEach(e => e.classList.remove('show', 'hit'));
+      clearActiveRoundTimers();
       setCleanCover();
 
-      const acc = shots ? Math.round(hits / shots * 100) : 0;
+      const acc = shots ? Math.round((hits / shots) * 100) : 0;
       $('finalScore').textContent = score;
       $('finalHits').textContent = hits;
       $('finalAcc').textContent = acc + '%';
@@ -342,7 +601,7 @@ pike-shooter/
 
       const isFar = Math.random() < 0.45;
       const distKey = isFar ? 'far' : 'near';
-      const cfg = sceneAssets.spots[side][distKey];
+      const cfg = spotConfigs[side][distKey];
 
       applySpotBox(spotEl, cfg);
       $('bgMask').style.backgroundImage = `url('${cfg.image}')`;
@@ -377,15 +636,20 @@ pike-shooter/
     $('game').addEventListener('pointerdown', e => {
       if ($('startScreen').style.display !== 'none' || $('endScreen').style.display === 'flex') return;
       shots++;
+
       const rect = $('game').getBoundingClientRect();
       const hm = $('hitmarker');
       hm.style.display = 'block';
       hm.style.left = (e.clientX - rect.left) + 'px';
       hm.style.top = (e.clientY - rect.top) + 'px';
-      setTimeout(() => hm.style.display = 'none', 120);
+      clearTimeout(hitmarkerTimeout);
+      hitmarkerTimeout = setTimeout(() => {
+        hm.style.display = 'none';
+      }, 120);
 
       try {
-        const a = new AudioContext();
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        const a = new AudioCtx();
         const o = a.createOscillator();
         o.frequency.value = 900;
         o.type = 'square';
