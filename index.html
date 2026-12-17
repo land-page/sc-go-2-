@@ -654,8 +654,11 @@
       }, showTime);
     }
 
+    // Fase de captura para registrar todos los disparos válidos (incluidos los aciertos con stopPropagation) sin contar clics en el HUD
     $('game').addEventListener('pointerdown', e => {
       if ($('startScreen').style.display !== 'none' || $('endScreen').style.display === 'flex') return;
+      if (e.target.closest('#hud')) return;
+
       shots++;
 
       const rect = $('game').getBoundingClientRect();
@@ -681,7 +684,7 @@
         o.start();
         o.stop(a.currentTime + 0.07);
       } catch (_) {}
-    });
+    }, true);
 
     ['A', 'B'].forEach(side => {
       $('enemy' + side).addEventListener('pointerdown', e => {
